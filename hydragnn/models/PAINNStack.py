@@ -23,6 +23,8 @@ from torch_geometric.typing import OptTensor
 from .Base import Base
 from hydragnn.utils.model.operations import get_edge_vectors_and_lengths
 
+VV_NORM_EPS = 0.1
+
 
 class PAINNStack(Base):
     """
@@ -299,7 +301,8 @@ class PainnUpdate(nn.Module):
         Uv = self.update_U(node_vector)
         Vv = self.update_V(node_vector)
 
-        Vv_norm = torch.linalg.norm(Vv, dim=1)
+        # A plain norm has a kink at Vv = 0, where symmetric sites sit: forces are then not linear in displacement.
+        Vv_norm = torch.sqrt((Vv * Vv).sum(dim=1) + VV_NORM_EPS**2) - VV_NORM_EPS
         mlp_input = torch.cat((Vv_norm, node_scalar), dim=1)
         mlp_output = self.update_mlp(mlp_input)
 
